@@ -1,0 +1,1256 @@
+<!DOCTYPE html>
+<html lang="bn" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NexaReseller — Automated Game Top-Up API & SaaS Portal</title>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        obsidian: '#0b0c0e',
+                        surface: '#131519',
+                        surfaceHover: '#191c22',
+                        borderDark: '#23262f',
+                        accent: '#ea580c',
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        /* Fallback & Core Obsidian Dark Theme Styles so layout never breaks */
+        :root {
+            color-scheme: dark;
+        }
+        * {
+            box-sizing: border-box;
+        }
+        html, body {
+            margin: 0;
+            padding: 0;
+            background-color: #0b0c0e !important;
+            color: #f4f4f5 !important;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+        code, pre, .font-mono {
+            font-family: 'JetBrains Mono', monospace;
+        }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0b0c0e;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #27272a;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #ea580c;
+        }
+        /* Server Card Active Glow (Matching ucbot.net reference) */
+        .server-card-active {
+            background: linear-gradient(145deg, rgba(234, 88, 12, 0.16), rgba(19, 21, 25, 0.95)) !important;
+            border-color: rgba(234, 88, 12, 0.55) !important;
+            box-shadow: 0 0 24px -6px rgba(234, 88, 12, 0.35);
+        }
+        /* Popular Card Glow */
+        .popular-card {
+            background: linear-gradient(180deg, rgba(234, 88, 12, 0.08) 0%, #131519 40%);
+            border: 1px solid rgba(234, 88, 12, 0.55);
+            box-shadow: 0 12px 32px -12px rgba(234, 88, 12, 0.3);
+        }
+        @keyframes pulseGlow {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.45; }
+        }
+        .status-dot-pulse {
+            animation: pulseGlow 2s infinite;
+        }
+    </style>
+</head>
+<body class="bg-[#0b0c0e] text-zinc-100 min-h-screen flex flex-col selection:bg-orange-500/30 selection:text-orange-200">
+
+    <!-- ========================================================= -->
+    <!-- TOP STICKY NAVIGATION BAR                                 -->
+    <!-- ========================================================= -->
+    <header class="sticky top-0 z-40 bg-[#0b0c0e]/90 backdrop-blur-md border-b border-[#23262f]">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+            <!-- Brand Logo -->
+            <div onclick="switchView('pricing')" class="flex items-center gap-3 cursor-pointer group">
+                <div class="w-9 h-9 rounded-xl bg-orange-500/15 border border-orange-500/40 flex items-center justify-center text-orange-400 group-hover:bg-orange-500/25 transition-all">
+                    <i data-lucide="terminal" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="font-bold text-base sm:text-lg tracking-tight text-white">NexaReseller</span>
+                        <span class="text-[10px] font-mono font-semibold uppercase px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">v2.4 LIVE</span>
+                    </div>
+                    <p class="text-[11px] text-zinc-400 hidden sm:block">Automated UID & Voucher API Gateway</p>
+                </div>
+            </div>
+
+            <!-- Navigation Tabs -->
+            <nav class="flex items-center gap-1 sm:gap-1.5 bg-[#131519] p-1 rounded-xl border border-[#23262f]">
+                <button id="nav-pricing" onclick="switchView('pricing')" class="nav-tab px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-orange-500/15 text-orange-400 border border-orange-500/30 transition-all">
+                    Plans
+                </button>
+                <button id="nav-docs" onclick="switchView('docs')" class="nav-tab px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-zinc-400 hover:text-white border border-transparent transition-all">
+                    API Docs
+                </button>
+                <button id="nav-dashboard" onclick="switchView('dashboard')" class="nav-tab px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-zinc-400 hover:text-white border border-transparent transition-all flex items-center gap-1.5">
+                    <span>Dashboard</span>
+                    <span id="active-dot" class="hidden w-2 h-2 rounded-full bg-emerald-400 status-dot-pulse"></span>
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- ========================================================= -->
+    <!-- MAIN CONTENT CONTAINER                                    -->
+    <!-- ========================================================= -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-10">
+
+        <!-- ===================================================== -->
+        <!-- VIEW 1: PLANS & PRICING (DEFAULT LANDING)             -->
+        <!-- ===================================================== -->
+        <section id="view-pricing" class="space-y-8">
+            <!-- Hero Banner -->
+            <div class="text-center max-w-2xl mx-auto space-y-3.5">
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#131519] border border-[#23262f] text-xs text-zinc-300">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 status-dot-pulse"></span>
+                    <span>All 6 Regional Servers Operational • 99.98% Uptime</span>
+                </div>
+                <h1 class="text-2xl sm:text-4xl font-extrabold tracking-tight text-white leading-tight">
+                    আপনার টপ-আপ ওয়েবসাইটে যুক্ত করুন <span class="text-transparent bg-clip-text bg-gradient-to-r from-orange-400 to-amber-500">NexaReseller API</span>
+                </h1>
+                <p class="text-sm sm:text-base text-zinc-400 leading-relaxed">
+                    ৬ মাস অথবা বাৎসরিক সাবস্ক্রিপশন নিন, পেমেন্ট করার সাথে সাথেই পান আপনার নিজস্ব <code class="text-orange-400 font-mono text-xs bg-orange-500/10 px-1.5 py-0.5 rounded border border-orange-500/20">UUID API Token</code> এবং লাইভ ডকুমেন্টেশন।
+                </p>
+
+                <!-- Billing Duration Switcher (6 Months Default vs Yearly) -->
+                <div class="pt-2 flex justify-center">
+                    <div class="inline-flex items-center p-1 rounded-xl bg-[#131519] border border-[#23262f]">
+                        <button id="cycle-semiannual" onclick="setBillingCycle('semiannual')" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-orange-500/15 text-orange-400 border border-orange-500/30 transition-all">
+                            ৬ মাস (6 Months)
+                        </button>
+                        <button id="cycle-yearly" onclick="setBillingCycle('yearly')" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-zinc-400 hover:text-white border border-transparent transition-all flex items-center gap-1.5">
+                            <span>বাৎসরিক (12 Months)</span>
+                            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">20% OFF</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3 Subscription Pricing Cards (Same Exact Prices for 6-Month Packages) -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+                <!-- Plan 1: Starter -->
+                <div class="bg-[#131519] border border-[#23262f] hover:border-zinc-700 rounded-2xl p-6 flex flex-col justify-between transition-all">
+                    <div class="space-y-4">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-mono uppercase tracking-wider text-emerald-400 bg-emerald-500/10 border border-emerald-500/25 px-2.5 py-0.5 rounded-md">BD Server Only</span>
+                            <i data-lucide="zap" class="w-4 h-4 text-zinc-500"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-lg font-bold text-white">Starter Plan</h3>
+                            <p class="text-xs text-zinc-400 mt-0.5">নতুন বাংলাদেশি টপ-আপ ওয়েবসাইটের জন্য সেরা</p>
+                        </div>
+                        <div class="pt-2 pb-3 border-b border-[#23262f]">
+                            <div class="flex items-baseline gap-1.5">
+                                <span id="price-starter" class="text-3xl font-extrabold text-white">৳১,৫০০</span>
+                                <span id="period-starter" class="text-xs text-zinc-400">/ ৬ মাস</span>
+                            </div>
+                            <p id="subprice-starter" class="text-[11px] text-emerald-400 font-mono mt-1">১৮০ দিনের পূর্ণ মেয়াদ (BD UID)</p>
+                        </div>
+                        <ul class="space-y-2.5 text-sm text-zinc-300">
+                            <li class="flex items-center gap-2.5">
+                                <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+                                <span><b>BD Server</b> (UniPin + MY/SG Shell)</span>
+                            </li>
+                            <li class="flex items-center gap-2.5">
+                                <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+                                <span>তাৎক্ষণিক UUID API Token</span>
+                            </li>
+                            <li class="flex items-center gap-2.5">
+                                <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+                                <span>মাসে সর্বোচ্চ ১৫,০০০ অর্ডার লিমিট</span>
+                            </li>
+                            <li class="flex items-center gap-2.5">
+                                <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+                                <span>Webhook & Instant Callback</span>
+                            </li>
+                        </ul>
+                    </div>
+                    <button onclick="openPaymentModal('starter')" class="mt-6 w-full py-3 px-4 rounded-xl bg-[#1b1e24] hover:bg-zinc-800 border border-[#2d313c] text-white font-semibold text-sm transition-all flex items-center justify-center gap-2">
+                        <span>Buy Now</span>
+                        <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
+                <!-- Plan 2: Pro (Popular) -->
+                <div class="popular-card rounded-2xl p-6 flex flex-col justify-between relative transition-all">
+                    <div class="absolute -top-3 right-5 px-3 py-0.5 rounded-full bg-orange-500 text-black font-bold text-[10px] uppercase tracking-wider shadow-lg shadow-orange-500/30">
+                        MOST POPULAR
+                    </div>
+                    <div class="space-y-4">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-mono uppercase tracking-wider text-orange-400 bg-orange-500/15 border border-orange-500/30 px-2.5 py-0.5 rounded-md">BD + SG + ID</span>
+                            <i data-lucide="flame" class="w-4 h-4 text-orange-400"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-lg font-bold text-white">Pro Multi-Server</h3>
+                            <p class="text-xs text-zinc-400 mt-0.5">মিডিয়াম ও হাই-ট্রাফিক টপ-আপ শপের জন্য</p>
+                        </div>
+                        <div class="pt-2 pb-3 border-b border-orange-500/20">
+                            <div class="flex items-baseline gap-1.5">
+                                <span id="price-pro" class="text-3xl font-extrabold text-white">৳৩,৫০০</span>
+                                <span id="period-pro" class="text-xs text-zinc-400">/ ৬ মাস</span>
+                            </div>
+                            <p id="subprice-pro" class="text-[11px] text-orange-400 font-mono mt-1">১৮০ দিনের পূর্ণ মেয়াদ (৩টি সার্ভার)</p>
+                        </div>
+                        <ul class="space-y-2.5 text-sm text-zinc-200">
+                            <li class="flex items-center gap-2.5">
+                                <i data-lucide="check-circle-2" class="w-4 h-4 text-orange-400 shrink-0"></i>
+                                <span><b>BD, SG & ID</b> সার্ভার সাপোর্ট</span>
+                            </li>
+                            <li class="flex items-center gap-2.5">
+                                <i data-lucide="check-circle-2" class="w-4 h-4 text-orange-400 shrink-0"></i>
+                                <span>মাসে সর্বোচ্চ ৫০,০০০ অর্ডার লিমিট</span>
+                            </li>
+                            <li class="flex items-center gap-2.5">
+                                <i data-lucide="check-circle-2" class="w-4 h-4 text-orange-400 shrink-0"></i>
+                                <span>IP Whitelisting ও সিকিউরিটি লক</span>
+                            </li>
+                            <li class="flex items-center gap-2.5">
+                                <i data-lucide="check-circle-2" class="w-4 h-4 text-orange-400 shrink-0"></i>
+                                <span>অগ্রাধিকার ২৪/৭ টেলিগ্রাম সাপোর্ট</span>
+                            </li>
+                        </ul>
+                    </div>
+                    <button onclick="openPaymentModal('pro')" class="mt-6 w-full py-3 px-4 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-black font-bold text-sm shadow-lg shadow-orange-500/25 transition-all flex items-center justify-center gap-2">
+                        <span>Buy Now</span>
+                        <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
+                <!-- Plan 3: Enterprise -->
+                <div class="bg-[#131519] border border-[#23262f] hover:border-zinc-700 rounded-2xl p-6 flex flex-col justify-between transition-all">
+                    <div class="space-y-4">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-mono uppercase tracking-wider text-purple-400 bg-purple-500/10 border border-purple-500/25 px-2.5 py-0.5 rounded-md">All 6 Servers</span>
+                            <i data-lucide="globe" class="w-4 h-4 text-purple-400"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-lg font-bold text-white">Global Enterprise</h3>
+                            <p class="text-xs text-zinc-400 mt-0.5">বড় এজেন্সি ও আনলিমিটেড রিসেলারদের জন্য</p>
+                        </div>
+                        <div class="pt-2 pb-3 border-b border-[#23262f]">
+                            <div class="flex items-baseline gap-1.5">
+                                <span id="price-enterprise" class="text-3xl font-extrabold text-white">৳৬,০০০</span>
+                                <span id="period-enterprise" class="text-xs text-zinc-400">/ ৬ মাস</span>
+                            </div>
+                            <p id="subprice-enterprise" class="text-[11px] text-purple-400 font-mono mt-1">১৮০ দিনের পূর্ণ মেয়াদ (সব সার্ভার)</p>
+                        </div>
+                        <ul class="space-y-2.5 text-sm text-zinc-300">
+                            <li class="flex items-center gap-2.5">
+                                <i data-lucide="check-circle-2" class="w-4 h-4 text-purple-400 shrink-0"></i>
+                                <span><b>BD, MENA, ID, SG, VN, TW</b> সব সার্ভার</span>
+                            </li>
+                            <li class="flex items-center gap-2.5">
+                                <i data-lucide="check-circle-2" class="w-4 h-4 text-purple-400 shrink-0"></i>
+                                <span><b>আনলিমিটেড</b> API রিকোয়েস্ট</span>
+                            </li>
+                            <li class="flex items-center gap-2.5">
+                                <i data-lucide="check-circle-2" class="w-4 h-4 text-purple-400 shrink-0"></i>
+                                <span>ডেডিকেটেড হাই-স্পিড বট নোড</span>
+                            </li>
+                            <li class="flex items-center gap-2.5">
+                                <i data-lucide="check-circle-2" class="w-4 h-4 text-purple-400 shrink-0"></i>
+                                <span>কাস্টম ডোমেইন ও হোয়াইট-লেবেল</span>
+                            </li>
+                        </ul>
+                    </div>
+                    <button onclick="openPaymentModal('enterprise')" class="mt-6 w-full py-3 px-4 rounded-xl bg-[#1b1e24] hover:bg-zinc-800 border border-[#2d313c] text-white font-semibold text-sm transition-all flex items-center justify-center gap-2">
+                        <span>Buy Now</span>
+                        <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Quick Preview Strip of Supported Servers (Matching Screenshot 1) -->
+            <div class="bg-[#131519] border border-[#23262f] rounded-2xl p-5 flex flex-col sm:flex-row items-center justify-between gap-4">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-orange-500/15 border border-orange-500/30 flex items-center justify-center text-orange-400 shrink-0">
+                        <i data-lucide="code-2" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h4 class="font-bold text-sm sm:text-base text-white">ইন্টিগ্রেশনের পূর্বে API ডকুমেন্টেশন ও টেস্ট কনসোল দেখুন</h4>
+                        <p class="text-xs text-zinc-400">BD, MENA, ID, SG, VN, TW সার্ভারের লাইভ এন্ডপয়েন্ট এবং cURL / PHP / Node.js কোড স্যাম্পল</p>
+                    </div>
+                </div>
+                <button onclick="switchView('docs')" class="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-orange-500/15 hover:bg-orange-500/25 text-orange-400 border border-orange-500/30 text-xs sm:text-sm font-semibold transition-all shrink-0">
+                    Open API Documentation →
+                </button>
+            </div>
+        </section>
+
+        <!-- ===================================================== -->
+        <!-- VIEW 2: INTERACTIVE API DOCUMENTATION & SANDBOX       -->
+        <!-- (Matches ucbot.net Reference Screenshots 1 & 2)       -->
+        <!-- ===================================================== -->
+        <section id="view-docs" class="hidden space-y-6">
+            <!-- Top Documentation Header -->
+            <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#23262f]">
+                <div class="flex items-center gap-3">
+                    <button onclick="switchView('pricing')" class="inline-flex items-center gap-1.5 text-xs sm:text-sm text-zinc-400 hover:text-white px-2.5 py-1.5 rounded-lg bg-[#131519] border border-[#23262f]">
+                        <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                        <span>Back</span>
+                    </button>
+                    <div class="w-8 h-8 rounded-lg bg-orange-500/15 border border-orange-500/30 flex items-center justify-center text-orange-400">
+                        <i data-lucide="terminal" class="w-4 h-4"></i>
+                    </div>
+                    <h2 class="font-bold text-base sm:text-lg text-white">API Documentation</h2>
+                </div>
+                <div class="flex items-center gap-2 text-xs font-mono text-zinc-400 bg-[#131519] px-3 py-1.5 rounded-lg border border-[#23262f]">
+                    <i data-lucide="globe" class="w-3.5 h-3.5 text-orange-400"></i>
+                    <span>Base URL: <span class="text-orange-400">https://api.nexareseller.com/v1</span></span>
+                </div>
+            </div>
+
+            <!-- SERVER SELECTION GRID (Exact 2x3 Layout from Screenshot 1) -->
+            <div class="space-y-3">
+                <span class="text-xs font-mono uppercase tracking-widest text-zinc-400 font-semibold">SERVER</span>
+                <div class="bg-[#131519] border border-[#23262f] rounded-2xl p-3 sm:p-4 grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3">
+                    <!-- BD -->
+                    <button onclick="selectServer('BD')" id="srv-btn-BD" class="srv-card server-card-active text-left p-3.5 rounded-xl border border-[#23262f] bg-[#0e1013] transition-all">
+                        <div class="flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+                            <span class="font-bold text-sm text-white">BD</span>
+                        </div>
+                        <p class="text-xs font-medium text-orange-400 mt-1">Bangladesh</p>
+                        <p class="text-[11px] text-orange-400/80">UniPin + Shell</p>
+                    </button>
+
+                    <!-- MENA -->
+                    <button onclick="selectServer('MENA')" id="srv-btn-MENA" class="srv-card text-left p-3.5 rounded-xl border border-[#23262f] bg-[#0e1013] hover:border-zinc-700 transition-all">
+                        <div class="flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+                            <span class="font-bold text-sm text-white">MENA</span>
+                        </div>
+                        <p class="text-xs font-medium text-zinc-300 mt-1">MENA Server</p>
+                        <p class="text-[11px] text-zinc-500">Garena PIN</p>
+                    </button>
+
+                    <!-- ID -->
+                    <button onclick="selectServer('ID')" id="srv-btn-ID" class="srv-card text-left p-3.5 rounded-xl border border-[#23262f] bg-[#0e1013] hover:border-zinc-700 transition-all">
+                        <div class="flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 rounded-full bg-rose-400"></span>
+                            <span class="font-bold text-sm text-white">ID</span>
+                        </div>
+                        <p class="text-xs font-medium text-zinc-300 mt-1">Indonesia</p>
+                        <p class="text-[11px] text-zinc-500">ID Shell</p>
+                    </button>
+
+                    <!-- SG -->
+                    <button onclick="selectServer('SG')" id="srv-btn-SG" class="srv-card text-left p-3.5 rounded-xl border border-[#23262f] bg-[#0e1013] hover:border-zinc-700 transition-all">
+                        <div class="flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 rounded-full bg-sky-400"></span>
+                            <span class="font-bold text-sm text-white">SG</span>
+                        </div>
+                        <p class="text-xs font-medium text-zinc-300 mt-1">Singapore</p>
+                        <p class="text-[11px] text-zinc-500">MY / SG Shell</p>
+                    </button>
+
+                    <!-- VN -->
+                    <button onclick="selectServer('VN')" id="srv-btn-VN" class="srv-card text-left p-3.5 rounded-xl border border-[#23262f] bg-[#0e1013] hover:border-zinc-700 transition-all">
+                        <div class="flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 rounded-full bg-pink-400"></span>
+                            <span class="font-bold text-sm text-white">VN</span>
+                        </div>
+                        <p class="text-xs font-medium text-zinc-300 mt-1">Vietnam</p>
+                        <p class="text-[11px] text-zinc-500">VN Shell</p>
+                    </button>
+
+                    <!-- TW -->
+                    <button onclick="selectServer('TW')" id="srv-btn-TW" class="srv-card text-left p-3.5 rounded-xl border border-[#23262f] bg-[#0e1013] hover:border-zinc-700 transition-all">
+                        <div class="flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 rounded-full bg-purple-400"></span>
+                            <span class="font-bold text-sm text-white">TW</span>
+                        </div>
+                        <p class="text-xs font-medium text-zinc-300 mt-1">Taiwan</p>
+                        <p class="text-[11px] text-zinc-500">TW Shell</p>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Selected Server Banner (Matches Screenshot 1 Middle Section) -->
+            <div class="bg-gradient-to-r from-orange-500/15 via-[#131519] to-[#131519] border border-orange-500/30 rounded-2xl p-4 sm:p-5 space-y-2.5">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="sparkles" class="w-5 h-5 text-orange-400"></i>
+                    <h3 id="srv-banner-title" class="font-bold text-base sm:text-lg text-white">BD — Bangladesh</h3>
+                </div>
+                <p id="srv-banner-desc" class="text-xs sm:text-sm text-zinc-300">
+                    Showing Bangladesh documentation only. Shared sections (auth, /status, errors, notes) stay on every tab.
+                </p>
+                <div>
+                    <span id="srv-banner-pill" class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-orange-500/15 border border-orange-500/35 text-xs font-medium text-orange-300">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                        BD UID only
+                    </span>
+                </div>
+            </div>
+
+            <!-- Sub-Navigation Tabs (Overview, TopUp, Authentication, Credits & /status, Live Sandbox) -->
+            <div class="bg-[#131519] border border-[#23262f] rounded-2xl p-2 flex flex-wrap gap-1.5">
+                <button onclick="switchDocTab('auth')" id="doctab-auth" class="doc-subtab px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold bg-orange-500/15 text-orange-400 border border-orange-500/30">
+                    Authentication & TopUp
+                </button>
+                <button onclick="switchDocTab('sandbox')" id="doctab-sandbox" class="doc-subtab px-3 py-1.5 rounded-xl text-xs sm:text-sm font-medium text-zinc-400 hover:text-white">
+                    Live API Tester (Sandbox)
+                </button>
+                <button onclick="switchDocTab('status')" id="doctab-status" class="doc-subtab px-3 py-1.5 rounded-xl text-xs sm:text-sm font-medium text-zinc-400 hover:text-white">
+                    Credits & /status
+                </button>
+                <button onclick="switchDocTab('errors')" id="doctab-errors" class="doc-subtab px-3 py-1.5 rounded-xl text-xs sm:text-sm font-medium text-zinc-400 hover:text-white">
+                    Error Codes
+                </button>
+            </div>
+
+            <!-- DOC SUB-VIEW A: AUTHENTICATION & TOPUP CODE (Matches Screenshot 2) -->
+            <div id="doc-content-auth" class="space-y-5">
+                <!-- Authentication Header -->
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-orange-500/15 border border-orange-500/30 flex items-center justify-center text-orange-400">
+                        <i data-lucide="lock" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-lg text-white">Authentication</h3>
+                        <p class="text-xs text-zinc-400">Same for every server • ALL SERVERS</p>
+                    </div>
+                </div>
+
+                <!-- UUID Token Box (Exact match with Screenshot 2) -->
+                <div class="bg-[#131519] border border-[#23262f] rounded-2xl p-4 sm:p-5 space-y-3">
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2 text-xs sm:text-sm text-zinc-200">
+                            <i data-lucide="key-round" class="w-4 h-4 text-orange-400"></i>
+                            <span>All protected endpoints require a <strong class="text-white">UUID API token</strong></span>
+                        </div>
+                        <button onclick="copyDocToken()" class="text-xs text-orange-400 hover:text-orange-300 flex items-center gap-1 font-medium">
+                            <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                            <span>Copy</span>
+                        </button>
+                    </div>
+                    <div class="bg-[#0b0c0e] border border-[#23262f] rounded-xl px-4 py-3 font-mono text-xs sm:text-sm text-orange-400 tracking-wider overflow-x-auto">
+                        <span id="doc-uuid-display">xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx</span>
+                    </div>
+                </div>
+
+                <!-- WHERE / EXAMPLE Table (Exact match with Screenshot 2) -->
+                <div class="bg-[#131519] border border-[#23262f] rounded-2xl overflow-hidden">
+                    <div class="grid grid-cols-3 px-4 py-3 border-b border-[#23262f] text-[11px] font-mono uppercase tracking-wider text-zinc-400 bg-[#0e1013]">
+                        <div>WHERE</div>
+                        <div class="col-span-2">EXAMPLE</div>
+                    </div>
+                    <div class="divide-y divide-[#23262f] text-xs sm:text-sm">
+                        <div class="grid grid-cols-3 px-4 py-3 items-center">
+                            <div class="text-zinc-300 font-medium">Header</div>
+                            <div class="col-span-2 font-mono text-orange-400 text-xs">Authorization: Bearer &lt;token&gt;</div>
+                        </div>
+                        <div class="grid grid-cols-3 px-4 py-3 items-center">
+                            <div class="text-zinc-300 font-medium">Query string</div>
+                            <div class="col-span-2 font-mono text-orange-400 text-xs">?token=&lt;uuid&gt;</div>
+                        </div>
+                        <div class="grid grid-cols-3 px-4 py-3 items-center">
+                            <div class="text-zinc-300 font-medium">JSON body</div>
+                            <div class="col-span-2 font-mono text-orange-400 text-xs">Any field containing the UUID</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Code Snippet Terminal (Matches Screenshot 2 Bottom Terminal) -->
+                <div class="bg-[#131519] border border-[#23262f] rounded-2xl overflow-hidden">
+                    <!-- Terminal Top Bar -->
+                    <div class="px-4 py-3 border-b border-[#23262f] flex flex-wrap items-center justify-between gap-2 bg-[#0e1013]">
+                        <div class="flex items-center gap-3">
+                            <div class="flex items-center gap-1.5">
+                                <span class="w-3 h-3 rounded-full bg-rose-500/80"></span>
+                                <span class="w-3 h-3 rounded-full bg-amber-500/80"></span>
+                                <span class="w-3 h-3 rounded-full bg-emerald-500/80"></span>
+                            </div>
+                            <div class="flex items-center gap-1 bg-[#16191f] p-0.5 rounded-lg border border-[#23262f]">
+                                <button onclick="setCodeLang('bash')" id="lang-bash" class="lang-btn px-2.5 py-1 rounded-md text-xs font-mono bg-zinc-800 text-white">bash</button>
+                                <button onclick="setCodeLang('php')" id="lang-php" class="lang-btn px-2.5 py-1 rounded-md text-xs font-mono text-zinc-400 hover:text-white">PHP</button>
+                                <button onclick="setCodeLang('node')" id="lang-node" class="lang-btn px-2.5 py-1 rounded-md text-xs font-mono text-zinc-400 hover:text-white">Node.js</button>
+                                <button onclick="setCodeLang('python')" id="lang-python" class="lang-btn px-2.5 py-1 rounded-md text-xs font-mono text-zinc-400 hover:text-white">Python</button>
+                            </div>
+                        </div>
+                        <button onclick="copySnippet()" class="flex items-center gap-1.5 text-xs text-zinc-300 hover:text-white transition-colors px-2.5 py-1 rounded-lg bg-[#1b1e24] border border-[#2d313c]">
+                            <i data-lucide="copy" class="w-3.5 h-3.5 text-orange-400"></i>
+                            <span>Copy</span>
+                        </button>
+                    </div>
+                    <!-- Code Area -->
+                    <pre id="code-snippet-area" class="p-4 sm:p-5 text-xs sm:text-sm font-mono text-zinc-200 overflow-x-auto leading-relaxed"></pre>
+                </div>
+            </div>
+
+            <!-- DOC SUB-VIEW B: LIVE API TESTER SANDBOX -->
+            <div id="doc-content-sandbox" class="hidden grid grid-cols-1 lg:grid-cols-2 gap-5">
+                <div class="bg-[#131519] border border-[#23262f] rounded-2xl p-5 space-y-4">
+                    <div class="flex items-center justify-between">
+                        <h3 class="font-bold text-base text-white flex items-center gap-2">
+                            <i data-lucide="play-circle" class="w-5 h-5 text-orange-400"></i>
+                            <span>Live API Request Simulator</span>
+                        </h3>
+                        <span id="sandbox-srv-badge" class="text-xs font-mono px-2 py-0.5 rounded bg-orange-500/15 text-orange-400 border border-orange-500/30">SERVER: BD</span>
+                    </div>
+                    <div class="space-y-3 text-xs sm:text-sm">
+                        <div>
+                            <label class="block text-zinc-400 mb-1">Authorization Token (UUID)</label>
+                            <input id="test-token" type="text" placeholder="প্যাকেজ কিনলে টোকেন অটো বসবে অথবা ডেমো দিন" class="w-full px-3 py-2.5 rounded-xl bg-[#0b0c0e] border border-[#23262f] font-mono text-xs text-orange-400 focus:outline-none focus:border-orange-500">
+                        </div>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-zinc-400 mb-1">Order ID</label>
+                                <input id="test-orderid" type="text" value="ORD-1001" class="w-full px-3 py-2.5 rounded-xl bg-[#0b0c0e] border border-[#23262f] font-mono text-xs text-white focus:outline-none focus:border-orange-500">
+                            </div>
+                            <div>
+                                <label class="block text-zinc-400 mb-1">Player UID</label>
+                                <input id="test-playerid" type="text" value="1234567890" class="w-full px-3 py-2.5 rounded-xl bg-[#0b0c0e] border border-[#23262f] font-mono text-xs text-white focus:outline-none focus:border-orange-500">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-zinc-400 mb-1">Voucher / UniPin Code</label>
+                            <input id="test-code" type="text" value="BDMB-T-S894210" class="w-full px-3 py-2.5 rounded-xl bg-[#0b0c0e] border border-[#23262f] font-mono text-xs text-white focus:outline-none focus:border-orange-500">
+                        </div>
+                        <button onclick="runLiveApiTest()" class="w-full py-3 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-black font-bold text-sm transition-all flex items-center justify-center gap-2">
+                            <i data-lucide="send" class="w-4 h-4"></i>
+                            <span>Send POST /v1/topup-sync</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Response Console -->
+                <div class="bg-[#131519] border border-[#23262f] rounded-2xl p-5 flex flex-col justify-between space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-mono uppercase text-zinc-400">JSON Response Output</span>
+                        <span id="test-status-pill" class="text-[11px] font-mono px-2 py-0.5 rounded bg-zinc-800 text-zinc-400">IDLE</span>
+                    </div>
+                    <pre id="test-response-box" class="flex-1 bg-[#0b0c0e] border border-[#23262f] rounded-xl p-4 font-mono text-xs text-emerald-400 overflow-x-auto min-h-[210px] leading-relaxed">{
+  "status": "ready",
+  "message": "Click 'Send POST' to test your NexaReseller API integration."
+}</pre>
+                </div>
+            </div>
+
+            <!-- DOC SUB-VIEW C: CREDITS & /STATUS -->
+            <div id="doc-content-status" class="hidden space-y-4">
+                <div class="bg-[#131519] border border-[#23262f] rounded-2xl p-5 space-y-3">
+                    <h3 class="font-bold text-base text-white">GET /v1/status — চেক সাবস্ক্রিপশন ও সার্ভার স্ট্যাটাস</h3>
+                    <p class="text-xs sm:text-sm text-zinc-400">আপনার NexaReseller API টোকেনের মেয়াদ কবে শেষ হবে এবং কোন সার্ভারগুলো সচল আছে তা জানতে এই এন্ডপয়েন্ট কল করুন।</p>
+                    <pre class="bg-[#0b0c0e] border border-[#23262f] rounded-xl p-4 font-mono text-xs text-emerald-400 overflow-x-auto">curl -X GET https://api.nexareseller.com/v1/status \
+  -H "Authorization: Bearer YOUR-UUID-TOKEN"</pre>
+                </div>
+            </div>
+
+            <!-- DOC SUB-VIEW D: ERROR CODES -->
+            <div id="doc-content-errors" class="hidden bg-[#131519] border border-[#23262f] rounded-2xl overflow-hidden">
+                <div class="divide-y divide-[#23262f] text-xs sm:text-sm">
+                    <div class="p-4 flex items-center justify-between">
+                        <span class="font-mono text-rose-400 font-bold">401 UNAUTHORIZED</span>
+                        <span class="text-zinc-300">ভুল অথবা মেয়াদোত্তীর্ণ UUID API Token</span>
+                    </div>
+                    <div class="p-4 flex items-center justify-between">
+                        <span class="font-mono text-amber-400 font-bold">403 SERVER_NOT_ALLOWED</span>
+                        <span class="text-zinc-300">এই সার্ভারটি আপনার বর্তমান প্যাকেজে অন্তর্ভুক্ত নয়</span>
+                    </div>
+                    <div class="p-4 flex items-center justify-between">
+                        <span class="font-mono text-orange-400 font-bold">422 INVALID_VOUCHER</span>
+                        <span class="text-zinc-300">ভাউচার কোডটি ইতিমধ্যে ব্যবহৃত বা ভুল</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Telegram Support Footer (Matches Screenshot 2 bottom note) -->
+            <div class="pt-1">
+                <a href="https://t.me/" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2.5 text-xs sm:text-sm text-zinc-400 hover:text-orange-400 transition-colors">
+                    <span class="w-6 h-6 rounded-full bg-orange-500/15 border border-orange-500/30 flex items-center justify-center text-orange-400">
+                        <i data-lucide="message-circle" class="w-3.5 h-3.5"></i>
+                    </span>
+                    <span>Contact NexaReseller admin on Telegram to get custom enterprise limits.</span>
+                </a>
+            </div>
+        </section>
+
+        <!-- ===================================================== -->
+        <!-- VIEW 3: CLIENT API DASHBOARD & TOKEN MANAGER          -->
+        <!-- ===================================================== -->
+        <section id="view-dashboard" class="hidden space-y-6">
+            <!-- Subscription Status Banner -->
+            <div id="dash-subscription-card" class="bg-[#131519] border border-[#23262f] rounded-2xl p-5 sm:p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                <div class="flex items-center gap-4">
+                    <div id="dash-status-icon" class="w-12 h-12 rounded-2xl bg-zinc-800 border border-zinc-700 flex items-center justify-center text-zinc-400 shrink-0">
+                        <i data-lucide="shield-alert" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <h2 id="dash-plan-title" class="font-bold text-lg text-white">কোনো সক্রিয় প্যাকেজ নেই</h2>
+                            <span id="dash-plan-badge" class="text-xs font-mono px-2.5 py-0.5 rounded-full bg-rose-500/15 text-rose-400 border border-rose-500/30">INACTIVE</span>
+                        </div>
+                        <p id="dash-plan-sub" class="text-xs sm:text-sm text-zinc-400 mt-1">API টোকেন পেতে একটি ৬ মাস বা বাৎসরিক প্যাকেজ নির্বাচন করে পেমেন্ট করুন।</p>
+                    </div>
+                </div>
+                <button onclick="switchView('pricing')" class="px-4 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-black font-bold text-xs sm:text-sm transition-all shrink-0">
+                    Upgrade / Renew Plan
+                </button>
+            </div>
+
+            <!-- Token & IP Whitelist Grid -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                <!-- UUID API Token Card -->
+                <div class="bg-[#131519] border border-[#23262f] rounded-2xl p-5 space-y-4">
+                    <div class="flex items-center justify-between">
+                        <h3 class="font-bold text-base text-white flex items-center gap-2">
+                            <i data-lucide="key" class="w-4 h-4 text-orange-400"></i>
+                            <span>Your UUID API Token</span>
+                        </h3>
+                        <button onclick="regenerateToken()" class="text-xs text-zinc-400 hover:text-orange-400 flex items-center gap-1 transition-colors">
+                            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                            <span>Regenerate</span>
+                        </button>
+                    </div>
+
+                    <div class="bg-[#0b0c0e] border border-[#23262f] rounded-xl p-3.5 flex items-center justify-between gap-2">
+                        <code id="user-api-token" class="font-mono text-xs sm:text-sm text-orange-400 truncate">প্যাকেজ কেনার পর টোকেন দেখা যাবে</code>
+                        <button onclick="copyUserToken()" class="px-3 py-1.5 rounded-lg bg-[#1b1e24] hover:bg-zinc-800 border border-[#2d313c] text-xs font-medium text-white shrink-0 flex items-center gap-1.5">
+                            <i data-lucide="copy" class="w-3.5 h-3.5 text-orange-400"></i>
+                            <span>Copy</span>
+                        </button>
+                    </div>
+
+                    <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-400 pt-1">
+                        <span>Allowed Servers: <strong id="dash-allowed-servers" class="text-zinc-200">None</strong></span>
+                        <button onclick="switchView('docs')" class="text-orange-400 hover:underline font-medium">Test in Sandbox →</button>
+                    </div>
+                </div>
+
+                <!-- IP Whitelisting Card -->
+                <div class="bg-[#131519] border border-[#23262f] rounded-2xl p-5 space-y-4">
+                    <div class="flex items-center justify-between">
+                        <h3 class="font-bold text-base text-white flex items-center gap-2">
+                            <i data-lucide="shield-check" class="w-4 h-4 text-emerald-400"></i>
+                            <span>Server IP Whitelisting</span>
+                        </h3>
+                        <span class="text-[11px] font-mono text-zinc-500">OPTIONAL SECURITY</span>
+                    </div>
+                    <div class="flex gap-2">
+                        <input id="ip-input" type="text" placeholder="আপনার ওয়েবসাইটের IP দিন (e.g. 103.145.22.10)" class="flex-1 px-3 py-2 rounded-xl bg-[#0b0c0e] border border-[#23262f] font-mono text-xs text-white focus:outline-none focus:border-orange-500">
+                        <button onclick="addWhitelistIp()" class="px-4 py-2 rounded-xl bg-[#1b1e24] hover:bg-zinc-800 border border-[#2d313c] text-xs font-semibold text-white">
+                            Add IP
+                        </button>
+                    </div>
+                    <div id="ip-list" class="flex flex-wrap gap-2 text-xs font-mono">
+                        <span class="px-2.5 py-1 rounded-lg bg-[#0b0c0e] border border-[#23262f] text-zinc-400">0.0.0.0/0 (All IPs Allowed)</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Live API Request Logs -->
+            <div class="bg-[#131519] border border-[#23262f] rounded-2xl overflow-hidden">
+                <div class="px-5 py-4 border-b border-[#23262f] flex items-center justify-between">
+                    <h3 class="font-bold text-sm sm:text-base text-white">Recent API Top-Up Logs</h3>
+                    <span class="text-xs font-mono text-zinc-400">REAL-TIME STREAM</span>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-xs sm:text-sm">
+                        <thead class="bg-[#0e1013] text-zinc-400 font-mono text-[11px] uppercase border-b border-[#23262f]">
+                            <tr>
+                                <th class="px-4 py-3">Order ID</th>
+                                <th class="px-4 py-3">Server</th>
+                                <th class="px-4 py-3">Player UID</th>
+                                <th class="px-4 py-3">Status</th>
+                                <th class="px-4 py-3">Time</th>
+                            </tr>
+                        </thead>
+                        <tbody id="logs-table-body" class="divide-y divide-[#23262f] font-mono text-xs">
+                            <tr>
+                                <td colspan="5" class="px-4 py-6 text-center text-zinc-500">এখনো কোনো API রিকোয়েস্ট পাঠানো হয়নি।</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ========================================================= -->
+    <!-- FOOTER                                                    -->
+    <!-- ========================================================= -->
+    <footer class="border-t border-[#23262f] bg-[#0b0c0e] py-5 mt-10">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-zinc-500">
+            <div class="flex items-center gap-2">
+                <span class="font-bold text-zinc-300">NexaReseller</span>
+                <span>• Automated Game Top-Up API Gateway</span>
+            </div>
+            <p>© 2026 NexaReseller. All rights reserved.</p>
+        </div>
+    </footer>
+
+    <!-- ========================================================= -->
+    <!-- PAYMENT & INSTANT TOKEN ACTIVATION MODAL                  -->
+    <!-- ========================================================= -->
+    <div id="payment-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+        <div class="bg-[#131519] border border-[#23262f] rounded-2xl max-w-md w-full p-6 space-y-5 shadow-2xl">
+            <div class="flex items-center justify-between border-b border-[#23262f] pb-3.5">
+                <div>
+                    <h3 class="font-bold text-lg text-white">Complete Subscription Payment</h3>
+                    <p id="modal-plan-name" class="text-xs text-orange-400 font-medium mt-0.5">Pro Multi-Server — ৬ মাস (6 Months)</p>
+                </div>
+                <button onclick="closePaymentModal()" class="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- Payment Method Tabs -->
+            <div class="grid grid-cols-3 gap-2">
+                <button onclick="selectPayMethod('bkash')" id="pay-bkash" class="pay-method-btn py-2.5 px-3 rounded-xl border border-pink-500/50 bg-pink-500/15 text-pink-300 font-bold text-xs">
+                    bKash
+                </button>
+                <button onclick="selectPayMethod('nagad')" id="pay-nagad" class="pay-method-btn py-2.5 px-3 rounded-xl border border-[#23262f] bg-[#0b0c0e] text-zinc-400 font-bold text-xs">
+                    Nagad
+                </button>
+                <button onclick="selectPayMethod('binance')" id="pay-binance" class="pay-method-btn py-2.5 px-3 rounded-xl border border-[#23262f] bg-[#0b0c0e] text-zinc-400 font-bold text-xs">
+                    Binance Pay
+                </button>
+            </div>
+
+            <!-- Payment Instructions Box -->
+            <div class="bg-[#0b0c0e] border border-[#23262f] rounded-xl p-4 space-y-2.5 text-xs">
+                <div class="flex justify-between">
+                    <span class="text-zinc-400">Payable Amount:</span>
+                    <span id="modal-plan-price" class="font-bold text-white text-sm">৳৩,৫০০</span>
+                </div>
+                <div class="flex justify-between items-center">
+                    <span id="pay-account-label" class="text-zinc-400">bKash Merchant / Personal:</span>
+                    <span id="pay-account-number" class="font-mono text-orange-400 font-bold">01700-000000</span>
+                </div>
+                <p class="text-[11px] text-zinc-500 pt-1 border-t border-[#23262f]">
+                    পেমেন্ট সম্পন্ন করে নিচে Transaction ID দিন (ডেমো দেখার জন্য যেকোনো TrxID দিয়ে Verify ক্লিক করুন)।
+                </p>
+            </div>
+
+            <div>
+                <label class="block text-xs text-zinc-400 mb-1.5">Transaction ID (TrxID)</label>
+                <input id="trx-input" type="text" value="TXN98A74B21C" placeholder="e.g. 9H7G6F5D4S" class="w-full px-3.5 py-2.5 rounded-xl bg-[#0b0c0e] border border-[#23262f] font-mono text-sm text-white focus:outline-none focus:border-orange-500">
+            </div>
+
+            <button onclick="confirmPayment()" class="w-full py-3 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-black font-bold text-sm shadow-lg shadow-orange-500/20 transition-all flex items-center justify-center gap-2">
+                <i data-lucide="check-circle" class="w-4 h-4"></i>
+                <span>Verify Payment & Generate API Token</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- TOAST NOTIFICATION                                        -->
+    <!-- ========================================================= -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2.5 px-4 py-3 rounded-xl bg-[#181b20] border border-orange-500/40 text-xs sm:text-sm text-white shadow-2xl">
+        <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+        <span id="toast-msg">Copied to clipboard!</span>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- JAVASCRIPT APPLICATION LOGIC                              -->
+    <!-- ========================================================= -->
+    <script>
+        // Initialize Lucide Icons
+        lucide.createIcons();
+
+        // Application State (6 Months is Default)
+        const state = {
+            billingCycle: 'semiannual', // 'semiannual' (6 Months) | 'yearly' (12 Months)
+            selectedPlanKey: 'pro',
+            activeSubscription: null,
+            apiToken: null,
+            selectedServer: 'BD',
+            codeLang: 'bash',
+            payMethod: 'bkash'
+        };
+
+        // Plan Definitions (Same Base Prices for 6-Month Packages)
+        const plansData = {
+            starter: {
+                name: 'Starter Plan',
+                sixMonthPrice: 1500,
+                servers: ['BD'],
+                desc6m: '১৮০ দিনের পূর্ণ মেয়াদ (BD UID)'
+            },
+            pro: {
+                name: 'Pro Multi-Server',
+                sixMonthPrice: 3500,
+                servers: ['BD', 'SG', 'ID'],
+                desc6m: '১৮০ দিনের পূর্ণ মেয়াদ (৩টি সার্ভার)'
+            },
+            enterprise: {
+                name: 'Global Enterprise',
+                sixMonthPrice: 6000,
+                servers: ['BD', 'MENA', 'ID', 'SG', 'VN', 'TW'],
+                desc6m: '১৮০ দিনের পূর্ণ মেয়াদ (সব সার্ভার)'
+            }
+        };
+
+        // Server Metadata (Matches ucbot.net Screenshots)
+        const serversMeta = {
+            BD: {
+                title: 'BD — Bangladesh',
+                desc: 'Showing Bangladesh documentation only. Shared sections (auth, /status, errors, notes) stay on every tab.',
+                pill: 'BD UID only',
+                sampleCode: 'BDMB-T-SXXXXXX'
+            },
+            MENA: {
+                title: 'MENA — Middle East & North Africa',
+                desc: 'Showing MENA documentation only. Supports Garena PIN direct top-up redemption.',
+                pill: 'MENA Garena PIN',
+                sampleCode: 'MENA-G-PXXXXXX'
+            },
+            ID: {
+                title: 'ID — Indonesia',
+                desc: 'Showing Indonesia documentation only. High-speed ID Shell automated processing.',
+                pill: 'ID Server Only',
+                sampleCode: 'IDSH-X-992811'
+            },
+            SG: {
+                title: 'SG — Singapore / Malaysia',
+                desc: 'Showing Singapore & Malaysia documentation only. Supports MY / SG Shell codes.',
+                pill: 'MY / SG Shell',
+                sampleCode: 'SGMY-S-441092'
+            },
+            VN: {
+                title: 'VN — Vietnam',
+                desc: 'Showing Vietnam documentation only. Instant VN Shell top-up gateway.',
+                pill: 'VN Server Only',
+                sampleCode: 'VNSH-V-772104'
+            },
+            TW: {
+                title: 'TW — Taiwan',
+                desc: 'Showing Taiwan documentation only. Automated TW Shell redemption.',
+                pill: 'TW Server Only',
+                sampleCode: 'TWSH-T-551908'
+            }
+        };
+
+        // Convert English Digits to Bengali Digits
+        function toBengaliNumber(num) {
+            const bnDigits = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
+            return num.toLocaleString('en-US').replace(/\d/g, d => bnDigits[d]);
+        }
+
+        // Generate Valid UUID v4 Token
+        function generateUUID() {
+            return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {
+                const r = Math.random() * 16 | 0;
+                const v = c === 'x' ? r : (r & 0x3 | 0x8);
+                return v.toString(16);
+            });
+        }
+
+        // Switch Main Views (Plans / API Docs / Dashboard)
+        function switchView(viewName) {
+            ['pricing', 'docs', 'dashboard'].forEach(v => {
+                document.getElementById(`view-${v}`).classList.add('hidden');
+                const btn = document.getElementById(`nav-${v}`);
+                btn.className = 'nav-tab px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-zinc-400 hover:text-white border border-transparent transition-all flex items-center gap-1.5';
+            });
+
+            document.getElementById(`view-${viewName}`).classList.remove('hidden');
+            const activeBtn = document.getElementById(`nav-${viewName}`);
+            activeBtn.className = 'nav-tab px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-orange-500/15 text-orange-400 border border-orange-500/30 transition-all flex items-center gap-1.5';
+
+            if (viewName === 'docs') {
+                updateCodeSnippet();
+            }
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // Toggle Billing Cycle (6 Months Default vs Yearly)
+        function setBillingCycle(cycle) {
+            state.billingCycle = cycle;
+            const btnSemi = document.getElementById('cycle-semiannual');
+            const btnYear = document.getElementById('cycle-yearly');
+
+            if (cycle === 'semiannual') {
+                btnSemi.className = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-orange-500/15 text-orange-400 border border-orange-500/30 transition-all';
+                btnYear.className = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-zinc-400 hover:text-white border border-transparent transition-all flex items-center gap-1.5';
+            } else {
+                btnYear.className = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-orange-500/15 text-orange-400 border border-orange-500/30 transition-all flex items-center gap-1.5';
+                btnSemi.className = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-zinc-400 hover:text-white border border-transparent transition-all';
+            }
+
+            Object.keys(plansData).forEach(key => {
+                const plan = plansData[key];
+                if (cycle === 'semiannual') {
+                    document.getElementById(`price-${key}`).textContent = `৳${toBengaliNumber(plan.sixMonthPrice)}`;
+                    document.getElementById(`period-${key}`).textContent = '/ ৬ মাস';
+                    document.getElementById(`subprice-${key}`).textContent = plan.desc6m;
+                } else {
+                    const yearlyPrice = Math.round(plan.sixMonthPrice * 2 * 0.80); // 20% off on 12 months
+                    document.getElementById(`price-${key}`).textContent = `৳${toBengaliNumber(yearlyPrice)}`;
+                    document.getElementById(`period-${key}`).textContent = '/ ১২ মাস';
+                    document.getElementById(`subprice-${key}`).textContent = '৩৬৫ দিনের মেয়াদ (২০% সাশ্রয়)';
+                }
+            });
+        }
+
+        // Payment Modal Functions
+        function openPaymentModal(planKey) {
+            state.selectedPlanKey = planKey;
+            const plan = plansData[planKey];
+            const isSemi = state.billingCycle === 'semiannual';
+            const price = isSemi ? plan.sixMonthPrice : Math.round(plan.sixMonthPrice * 2 * 0.80);
+            const cycleText = isSemi ? '৬ মাস (6 Months)' : '১২ মাস (12 Months)';
+
+            document.getElementById('modal-plan-name').textContent = `${plan.name} — ${cycleText}`;
+            document.getElementById('modal-plan-price').textContent = `৳${toBengaliNumber(price)}`;
+            document.getElementById('payment-modal').classList.remove('hidden');
+            document.getElementById('payment-modal').classList.add('flex');
+        }
+
+        function closePaymentModal() {
+            document.getElementById('payment-modal').classList.add('hidden');
+            document.getElementById('payment-modal').classList.remove('flex');
+        }
+
+        function selectPayMethod(method) {
+            state.payMethod = method;
+            ['bkash', 'nagad', 'binance'].forEach(m => {
+                const btn = document.getElementById(`pay-${m}`);
+                btn.className = 'pay-method-btn py-2.5 px-3 rounded-xl border border-[#23262f] bg-[#0b0c0e] text-zinc-400 font-bold text-xs';
+            });
+
+            const activeBtn = document.getElementById(`pay-${method}`);
+            if (method === 'bkash') {
+                activeBtn.className = 'pay-method-btn py-2.5 px-3 rounded-xl border border-pink-500/50 bg-pink-500/15 text-pink-300 font-bold text-xs';
+                document.getElementById('pay-account-label').textContent = 'bKash Merchant / Personal:';
+                document.getElementById('pay-account-number').textContent = '01700-000000';
+            } else if (method === 'nagad') {
+                activeBtn.className = 'pay-method-btn py-2.5 px-3 rounded-xl border border-orange-500/50 bg-orange-500/15 text-orange-300 font-bold text-xs';
+                document.getElementById('pay-account-label').textContent = 'Nagad Personal / Merchant:';
+                document.getElementById('pay-account-number').textContent = '01800-000000';
+            } else {
+                activeBtn.className = 'pay-method-btn py-2.5 px-3 rounded-xl border border-amber-500/50 bg-amber-500/15 text-amber-300 font-bold text-xs';
+                document.getElementById('pay-account-label').textContent = 'Binance Pay ID:';
+                document.getElementById('pay-account-number').textContent = '482910492 (USDT)';
+            }
+        }
+
+        function confirmPayment() {
+            const trx = document.getElementById('trx-input').value.trim();
+            if (!trx) {
+                showToast('অনুগ্রহ করে Transaction ID লিখুন!');
+                return;
+            }
+
+            const plan = plansData[state.selectedPlanKey];
+            const isSemi = state.billingCycle === 'semiannual';
+            const days = isSemi ? 180 : 365;
+            const cycleLabel = isSemi ? '৬ মাস (180 Days)' : '১২ মাস (365 Days)';
+            const newToken = generateUUID();
+
+            const expiry = new Date();
+            expiry.setDate(expiry.getDate() + days);
+
+            state.activeSubscription = {
+                planKey: state.selectedPlanKey,
+                name: plan.name,
+                servers: plan.servers,
+                expiryDate: expiry.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }),
+                cycleLabel: cycleLabel,
+                daysRemaining: days
+            };
+            state.apiToken = newToken;
+
+            updateDashboardUI();
+            updateCodeSnippet();
+            closePaymentModal();
+
+            document.getElementById('active-dot').classList.remove('hidden');
+            showToast(`পেমেন্ট সফল! ${plan.name} (${cycleLabel}) চালু হয়েছে।`);
+            switchView('dashboard');
+        }
+
+        function updateDashboardUI() {
+            if (!state.activeSubscription) return;
+            const sub = state.activeSubscription;
+
+            document.getElementById('dash-status-icon').className = 'w-12 h-12 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0';
+            document.getElementById('dash-status-icon').innerHTML = '<i data-lucide="shield-check" class="w-6 h-6"></i>';
+            lucide.createIcons();
+
+            document.getElementById('dash-plan-title').textContent = `${sub.name} (${sub.cycleLabel})`;
+            document.getElementById('dash-plan-badge').textContent = `ACTIVE • ${sub.daysRemaining} DAYS LEFT`;
+            document.getElementById('dash-plan-badge').className = 'text-xs font-mono px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30';
+            document.getElementById('dash-plan-sub').textContent = `মেয়াদ শেষ হবে: ${sub.expiryDate} • অনুমোদিত সার্ভার: ${sub.servers.join(', ')}`;
+
+            document.getElementById('user-api-token').textContent = state.apiToken;
+            document.getElementById('doc-uuid-display').textContent = state.apiToken;
+            document.getElementById('test-token').value = state.apiToken;
+            document.getElementById('dash-allowed-servers').textContent = sub.servers.join(', ');
+        }
+
+        function regenerateToken() {
+            if (!state.activeSubscription) {
+                showToast('প্রথমে একটি প্যাকেজ সক্রিয় করুন!');
+                return;
+            }
+            state.apiToken = generateUUID();
+            updateDashboardUI();
+            updateCodeSnippet();
+            showToast('নতুন UUID API Token জেনারেট হয়েছে!');
+        }
+
+        function addWhitelistIp() {
+            const input = document.getElementById('ip-input');
+            const ip = input.value.trim();
+            if (!ip) return;
+            const list = document.getElementById('ip-list');
+            const tag = document.createElement('span');
+            tag.className = 'px-2.5 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-400';
+            tag.textContent = ip;
+            list.appendChild(tag);
+            input.value = '';
+            showToast(`IP ${ip} হোয়াইটলিস্ট করা হয়েছে!`);
+        }
+
+        // API Documentation Server Selection
+        function selectServer(srv) {
+            state.selectedServer = srv;
+            ['BD', 'MENA', 'ID', 'SG', 'VN', 'TW'].forEach(s => {
+                const btn = document.getElementById(`srv-btn-${s}`);
+                btn.classList.remove('server-card-active');
+            });
+            document.getElementById(`srv-btn-${srv}`).classList.add('server-card-active');
+
+            const meta = serversMeta[srv];
+            document.getElementById('srv-banner-title').textContent = meta.title;
+            document.getElementById('srv-banner-desc').textContent = meta.desc;
+            document.getElementById('srv-banner-pill').innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400"></span> ${meta.pill}`;
+            document.getElementById('sandbox-srv-badge').textContent = `SERVER: ${srv}`;
+            document.getElementById('test-code').value = meta.sampleCode.replace('XXXXXX', Math.floor(100000 + Math.random() * 900000));
+
+            updateCodeSnippet();
+        }
+
+        function switchDocTab(tabName) {
+            ['auth', 'sandbox', 'status', 'errors'].forEach(t => {
+                document.getElementById(`doc-content-${t}`).classList.add('hidden');
+                const btn = document.getElementById(`doctab-${t}`);
+                btn.className = 'doc-subtab px-3 py-1.5 rounded-xl text-xs sm:text-sm font-medium text-zinc-400 hover:text-white';
+            });
+            document.getElementById(`doc-content-${tabName}`).classList.remove('hidden');
+            document.getElementById(`doctab-${tabName}`).className = 'doc-subtab px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold bg-orange-500/15 text-orange-400 border border-orange-500/30';
+        }
+
+        function setCodeLang(lang) {
+            state.codeLang = lang;
+            ['bash', 'php', 'node', 'python'].forEach(l => {
+                document.getElementById(`lang-${l}`).className = 'lang-btn px-2.5 py-1 rounded-md text-xs font-mono text-zinc-400 hover:text-white';
+            });
+            document.getElementById(`lang-${lang}`).className = 'lang-btn px-2.5 py-1 rounded-md text-xs font-mono bg-zinc-800 text-white';
+            updateCodeSnippet();
+        }
+
+        function updateCodeSnippet() {
+            const token = state.apiToken || 'YOUR-UUID-TOKEN';
+            const srv = state.selectedServer;
+            const sampleCode = serversMeta[srv].sampleCode;
+            const area = document.getElementById('code-snippet-area');
+
+            if (state.codeLang === 'bash') {
+                area.textContent = `curl -X POST https://api.nexareseller.com/v1/topup-sync \\
+  -H "Authorization: Bearer ${token}" \\
+  -H "Content-Type: application/json" \\
+  -d '{
+    "server": "${srv}",
+    "orderid": "ORD-1001",
+    "playerid": "1234567890",
+    "code": "${sampleCode}"
+  }'`;
+            } else if (state.codeLang === 'php') {
+                area.textContent = `<?php
+$ch = curl_init("https://api.nexareseller.com/v1/topup-sync");
+curl_setopt($ch, CURLOPT_HTTPHEADER, [
+    "Authorization: Bearer ${token}",
+    "Content-Type: application/json"
+]);
+curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode([
+    "server"   => "${srv}",
+    "orderid"  => "ORD-1001",
+    "playerid" => "1234567890",
+    "code"     => "${sampleCode}"
+]));
+curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+echo curl_exec($ch);`;
+            } else if (state.codeLang === 'node') {
+                area.textContent = `const res = await fetch("https://api.nexareseller.com/v1/topup-sync", {
+  method: "POST",
+  headers: {
+    "Authorization": "Bearer ${token}",
+    "Content-Type": "application/json"
+  },
+  body: JSON.stringify({
+    server: "${srv}",
+    orderid: "ORD-1001",
+    playerid: "1234567890",
+    code: "${sampleCode}"
+  })
+});
+console.log(await res.json());`;
+            } else {
+                area.textContent = `import requests
+
+res = requests.post(
+    "https://api.nexareseller.com/v1/topup-sync",
+    headers={"Authorization": "Bearer ${token}"},
+    json={
+        "server": "${srv}",
+        "orderid": "ORD-1001",
+        "playerid": "1234567890",
+        "code": "${sampleCode}"
+    }
+)
+print(res.json())`;
+            }
+        }
+
+        // Run Live API Sandbox Test
+        function runLiveApiTest() {
+            const token = document.getElementById('test-token').value.trim();
+            const orderid = document.getElementById('test-orderid').value.trim();
+            const playerid = document.getElementById('test-playerid').value.trim();
+            const code = document.getElementById('test-code').value.trim();
+            const resBox = document.getElementById('test-response-box');
+            const pill = document.getElementById('test-status-pill');
+
+            if (!token || token === 'YOUR-UUID-TOKEN') {
+                pill.textContent = '401 UNAUTHORIZED';
+                pill.className = 'text-[11px] font-mono px-2 py-0.5 rounded bg-rose-500/15 text-rose-400';
+                resBox.className = 'flex-1 bg-[#0b0c0e] border border-rose-500/30 rounded-xl p-4 font-mono text-xs text-rose-400 overflow-x-auto min-h-[210px] leading-relaxed';
+                resBox.textContent = JSON.stringify({
+                    success: false,
+                    error: "UNAUTHORIZED",
+                    message: "Valid UUID API Token required. Please purchase a 6-month plan first."
+                }, null, 2);
+                return;
+            }
+
+            if (state.activeSubscription && !state.activeSubscription.servers.includes(state.selectedServer)) {
+                pill.textContent = '403 FORBIDDEN';
+                pill.className = 'text-[11px] font-mono px-2 py-0.5 rounded bg-amber-500/15 text-amber-400';
+                resBox.className = 'flex-1 bg-[#0b0c0e] border border-amber-500/30 rounded-xl p-4 font-mono text-xs text-amber-400 overflow-x-auto min-h-[210px] leading-relaxed';
+                resBox.textContent = JSON.stringify({
+                    success: false,
+                    error: "SERVER_NOT_ALLOWED",
+                    message: `Server '${state.selectedServer}' is not included in your ${state.activeSubscription.name}.`
+                }, null, 2);
+                return;
+            }
+
+            pill.textContent = '200 OK • 1.2s';
+            pill.className = 'text-[11px] font-mono px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400';
+            resBox.className = 'flex-1 bg-[#0b0c0e] border border-emerald-500/30 rounded-xl p-4 font-mono text-xs text-emerald-400 overflow-x-auto min-h-[210px] leading-relaxed';
+
+            const responsePayload = {
+                success: true,
+                gateway: "NexaReseller v2.4",
+                server: state.selectedServer,
+                orderid: orderid,
+                playerid: playerid,
+                player_name: "FF_PRO_GAMER",
+                voucher_used: code,
+                status: "COMPLETED",
+                tx_ref: "NXR-" + Math.floor(1000000 + Math.random() * 9000000)
+            };
+            resBox.textContent = JSON.stringify(responsePayload, null, 2);
+
+            // Append to Dashboard Logs
+            const tbody = document.getElementById('logs-table-body');
+            if (tbody.innerHTML.includes('এখনো কোনো API রিকোয়েস্ট')) {
+                tbody.innerHTML = '';
+            }
+            const row = document.createElement('tr');
+            row.innerHTML = `
+                <td class="px-4 py-3 text-white">${orderid}</td>
+                <td class="px-4 py-3 text-orange-400">${state.selectedServer}</td>
+                <td class="px-4 py-3 text-zinc-300">${playerid}</td>
+                <td class="px-4 py-3"><span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400">COMPLETED</span></td>
+                <td class="px-4 py-3 text-zinc-500">${new Date().toLocaleTimeString()}</td>
+            `;
+            tbody.prepend(row);
+        }
+
+        // Clipboard Helpers
+        function copyToClipboard(text) {
+            const el = document.createElement('textarea');
+            el.value = text;
+            document.body.appendChild(el);
+            el.select();
+            document.execCommand('copy');
+            document.body.removeChild(el);
+        }
+
+        function copySnippet() {
+            copyToClipboard(document.getElementById('code-snippet-area').textContent);
+            showToast('Code snippet কপি হয়েছে!');
+        }
+
+        function copyDocToken() {
+            copyToClipboard(document.getElementById('doc-uuid-display').textContent);
+            showToast('API Token কপি হয়েছে!');
+        }
+
+        function copyUserToken() {
+            if (!state.apiToken) {
+                showToast('প্রথমে একটি প্যাকেজ কিনুন!');
+                return;
+            }
+            copyToClipboard(state.apiToken);
+            showToast('আপনার UUID API Token কপি হয়েছে!');
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-msg').textContent = msg;
+            toast.classList.remove('hidden');
+            toast.classList.add('flex');
+            setTimeout(() => {
+                toast.classList.add('hidden');
+                toast.classList.remove('flex');
+            }, 3000);
+        }
+
+        // Initialize Default Code Snippet on Load
+        updateCodeSnippet();
+    </script>
+</body>
+</html>
